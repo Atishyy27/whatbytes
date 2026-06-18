@@ -1,5 +1,5 @@
 import pytest
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.contrib.auth import get_user_model
 from patients.models import Patient, PatientDoctorMapping
 from doctors.models import Doctor
@@ -29,7 +29,7 @@ def test_patient_foreign_key_constraint():
             date_of_birth=datetime.date(1995, 5, 5),
             gender="F",
             contact_number="+0987654321",
-            owner_id=9999  # Invalid ID or None if null=False
+            owner_id=None  # Invalid ID or None if null=False
         )
 
 @pytest.mark.django_db

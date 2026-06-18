@@ -169,7 +169,7 @@ class TestPatientAPI:
         }
         response = authenticated_client.post(self.list_url, data, format='json')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "contact_number" in response.data
+        assert "contact_number" in response.data['errors']
 
     def test_future_date_of_birth(self, authenticated_client):
         """Test that a future date of birth is rejected with 400 Bad Request."""
@@ -183,7 +183,7 @@ class TestPatientAPI:
         }
         response = authenticated_client.post(self.list_url, data, format='json')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "date_of_birth" in response.data
+        assert "date_of_birth" in response.data['errors']
 
     def test_missing_required_fields(self, authenticated_client):
         """Test that missing required fields result in 400 Bad Request."""
@@ -193,9 +193,9 @@ class TestPatientAPI:
         }
         response = authenticated_client.post(self.list_url, data, format='json')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "date_of_birth" in response.data
-        assert "gender" in response.data
-        assert "contact_number" in response.data
+        assert "date_of_birth" in response.data['errors']
+        assert "gender" in response.data['errors']
+        assert "contact_number" in response.data['errors']
 
     def test_invalid_gender_rejected(self, authenticated_client):
         """Test that invalid gender choices are rejected with 400 Bad Request."""
@@ -207,7 +207,7 @@ class TestPatientAPI:
         }
         response = authenticated_client.post(self.list_url, data, format='json')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "gender" in response.data
+        assert "gender" in response.data['errors']
 
     def test_update_patient_ownership_transfer_blocked(self, authenticated_client, mock_user, other_user):
         """Test that attempting to change the owner via PUT or PATCH is ignored."""
@@ -340,14 +340,20 @@ def test_mapping_concurrency_race_condition(mock_user, test_doctor):
     
     def make_request():
         from rest_framework.test import APIClient
+        from django.db import connections
         client = APIClient()
         client.force_authenticate(user=mock_user)
-        return client.post(list_url, data, format='json')
+        response = client.post(list_url, data, format='json')
+        connections.close_all()
+        return response
 
     num_requests = 5
     with concurrent.futures.ThreadPoolExecutor(max_workers=num_requests) as executor:
         futures = [executor.submit(make_request) for _ in range(num_requests)]
         results = [future.result() for future in concurrent.futures.as_completed(futures)]
+        
+    from django.db import connections
+    connections.close_all()
         
     status_codes = [r.status_code for r in results]
     
