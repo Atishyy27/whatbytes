@@ -18,7 +18,7 @@ class PatientViewSet(viewsets.ModelViewSet):
         This prevents data leaks at the query level.
         Added select_related('owner') to prevent N+1 queries.
         """
-        return Patient.objects.select_related('owner').filter(owner=self.request.user)
+        return Patient.objects.select_related('owner').filter(owner=self.request.user).order_by('id')
 
 class PatientDoctorMappingViewSet(mixins.CreateModelMixin,
                                   mixins.ListModelMixin,
@@ -45,4 +45,4 @@ class PatientDoctorMappingViewSet(mixins.CreateModelMixin,
         if patient_id:
             queryset = queryset.filter(patient_id=patient_id)
             
-        return queryset
+        return queryset.order_by('id')

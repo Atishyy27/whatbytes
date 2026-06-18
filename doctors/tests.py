@@ -145,8 +145,8 @@ class TestDoctorPaginationAndFilter:
         # Search by partial name matching
         response = authenticated_client.get(url, {'search': 'Test 1'})
         assert response.status_code == status.HTTP_200_OK
-        # Should match "Dr. Test 1", "Dr. Test 10", "Dr. Test 11" ... "Dr. Test 19" (11 results total)
-        assert response.data['count'] == 11
+        # Should match "Dr. Test 1", "Dr. Test 10", "Dr. Test 11" ... "Dr. Test 19", "Dr. Test 21" (12 results total)
+        assert response.data['count'] == 12
         
         # Search by partial specialization matching (case-insensitive)
         response_spec = authenticated_client.get(url, {'search': 'cardio'})
