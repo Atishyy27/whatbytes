@@ -6,6 +6,7 @@ import logging
 from typing import Dict, Any
 
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 from django.contrib.auth import get_user_model, authenticate
 
 logger = logging.getLogger('users.auth')
@@ -18,6 +19,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     """
     email = serializers.EmailField(
         required=True,
+        validators=[UniqueValidator(queryset=User.objects.all(), message='A user with this email already exists.')],
         error_messages={
             'required': 'Email is required.',
             'blank': 'Email cannot be blank.',
