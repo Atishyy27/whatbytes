@@ -1,4 +1,5 @@
 import logging
+from django.db import IntegrityError
 from rest_framework.views import exception_handler
 from rest_framework.response import Response
 from rest_framework import status
@@ -14,6 +15,15 @@ def custom_exception_handler(exc, context):
     response = exception_handler(exc, context)
 
     if response is None:
+        if isinstance(exc, IntegrityError):
+            logger.error(f"Integrity Error: {exc}", exc_info=True)
+            formatted_data = {
+                "success": False,
+                "message": "Database Integrity Error",
+                "errors": {"detail": "A record with these details already exists or violates a constraint."}
+            }
+            return Response(formatted_data, status=status.HTTP_400_BAD_REQUEST)
+
         # Unhandled Python Exception (Unexpected Server Error)
         logger.error(f"Unhandled Exception: {exc}", exc_info=True)
         

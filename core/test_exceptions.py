@@ -20,6 +20,9 @@ class ExceptionTestView(APIView):
             raise PermissionDenied("You do not have permission.")
         elif exc_type == 'server':
             raise ValueError("Something exploded!")
+        elif exc_type == 'integrity':
+            from django.db import IntegrityError
+            raise IntegrityError("UNIQUE constraint failed")
         return Response({"success": True})
 
 urlpatterns = [
@@ -59,3 +62,10 @@ class TestGlobalExceptionHandler:
         assert response.data['success'] is False
         assert response.data['message'] == "An unexpected server error occurred."
         assert response.data['errors']['detail'] == "Something exploded!"
+
+    def test_integrity_error_format(self):
+        response = self.client.get(f"{self.url}?type=integrity")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data['success'] is False
+        assert response.data['message'] == "Database Integrity Error"
+        assert response.data['errors']['detail'] == "A record with these details already exists or violates a constraint."
