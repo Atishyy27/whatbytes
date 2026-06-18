@@ -2,7 +2,9 @@ import pytest
 from django.urls import reverse
 from rest_framework import status
 from django.contrib.auth import get_user_model
-from patients.models import Patient
+from patients.models import Patient, PatientDoctorMapping
+from doctors.models import Doctor
+import concurrent.futures
 
 User = get_user_model()
 
@@ -274,3 +276,82 @@ class TestPatientAPI:
         
         patient.refresh_from_db()
         assert patient.name == "Other Patient"
+
+@pytest.fixture
+def test_doctor(db):
+    return Doctor.objects.create(
+        name="Dr. API",
+        specialization="General",
+        contact_number="+1111111111",
+        email="api@doctor.com"
+    )
+
+@pytest.mark.django_db
+class TestPatientDoctorMappingAPI:
+    def setup_method(self):
+        self.list_url = reverse('mapping-list')
+
+    def test_workflow_map_fetch_delete(self, authenticated_client, mock_user, test_doctor):
+        """Integration test for Mapping workflows (Prompt 30)."""
+        patient = Patient.objects.create(
+            name="Workflow Patient", date_of_birth="1980-01-01", 
+            gender="M", contact_number="+10000000000", owner=mock_user
+        )
+        
+        # 1. Successfully map doctor to patient.
+        data = {"patient": patient.id, "doctor": test_doctor.id}
+        response = authenticated_client.post(self.list_url, data, format='json')
+        assert response.status_code == status.HTTP_201_CREATED
+        mapping_id = response.data['id']
+        
+        # 2. Fetch doctors for a specific patient.
+        response = authenticated_client.get(self.list_url + f"?patient_id={patient.id}")
+        assert response.status_code == status.HTTP_200_OK
+        results = response.data.get('results', response.data) if isinstance(response.data, dict) else response.data
+        assert len(results) == 1
+        assert results[0]['doctor'] == test_doctor.id
+        
+        # 3. Delete mapping.
+        detail_url = reverse('mapping-detail', args=[mapping_id])
+        response = authenticated_client.delete(detail_url)
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert PatientDoctorMapping.objects.count() == 0
+
+    def test_map_doctor_to_other_users_patient(self, authenticated_client, other_user, test_doctor):
+        """Integration test: Attempt to map doctor to a patient owned by DIFFERENT user."""
+        other_patient = Patient.objects.create(
+            name="Other Patient", date_of_birth="1980-01-01", 
+            gender="M", contact_number="+10000000001", owner=other_user
+        )
+        data = {"patient": other_patient.id, "doctor": test_doctor.id}
+        response = authenticated_client.post(self.list_url, data, format='json')
+        # Must fail with 400 because serializer validation blocks it
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+@pytest.mark.django_db(transaction=True)
+def test_mapping_concurrency_race_condition(mock_user, test_doctor):
+    """Concurrency test using ThreadPoolExecutor to catch TOCTOU race conditions (Prompt 29)."""
+    patient = Patient.objects.create(
+        name="Concurrency Patient", date_of_birth="1980-01-01", 
+        gender="M", contact_number="+10000000000", owner=mock_user
+    )
+    list_url = reverse('mapping-list')
+    data = {"patient": patient.id, "doctor": test_doctor.id}
+    
+    def make_request():
+        from rest_framework.test import APIClient
+        client = APIClient()
+        client.force_authenticate(user=mock_user)
+        return client.post(list_url, data, format='json')
+
+    num_requests = 5
+    with concurrent.futures.ThreadPoolExecutor(max_workers=num_requests) as executor:
+        futures = [executor.submit(make_request) for _ in range(num_requests)]
+        results = [future.result() for future in concurrent.futures.as_completed(futures)]
+        
+    status_codes = [r.status_code for r in results]
+    
+    # Exactly one should succeed (201)
+    assert status_codes.count(status.HTTP_201_CREATED) == 1
+    # The others must fail (400)
+    assert status_codes.count(status.HTTP_400_BAD_REQUEST) == num_requests - 1

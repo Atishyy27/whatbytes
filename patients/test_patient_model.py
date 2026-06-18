@@ -1,7 +1,8 @@
 import pytest
 from django.db import IntegrityError
 from django.contrib.auth import get_user_model
-from patients.models import Patient
+from patients.models import Patient, PatientDoctorMapping
+from doctors.models import Doctor
 import datetime
 
 User = get_user_model()
@@ -50,3 +51,73 @@ def test_patient_cascade_delete(mock_user):
     
     # Ensure patient is cascade deleted
     assert not Patient.objects.filter(id=patient.id).exists()
+
+@pytest.mark.django_db
+def test_patient_doctor_mapping_unique_constraint(mock_user):
+    """Test that a patient and doctor mapping is unique to prevent race conditions."""
+    patient = Patient.objects.create(
+        name="John Mapping",
+        date_of_birth=datetime.date(1990, 1, 1),
+        gender="M",
+        contact_number="+1234567890",
+        owner=mock_user
+    )
+    doctor = Doctor.objects.create(
+        name="Dr. Smith",
+        specialization="Cardiology",
+        contact_number="+0987654321",
+        email="smith@example.com"
+    )
+    
+    # Create the first mapping
+    PatientDoctorMapping.objects.create(patient=patient, doctor=doctor)
+    
+    # Try to create the exact same mapping again
+    with pytest.raises(IntegrityError):
+        PatientDoctorMapping.objects.create(patient=patient, doctor=doctor)
+
+@pytest.mark.django_db
+def test_mapping_cascade_delete_on_doctor(mock_user):
+    """Test that deleting a Doctor cascades and deletes the Mapping."""
+    patient = Patient.objects.create(
+        name="Cascade Patient",
+        date_of_birth=datetime.date(1990, 1, 1),
+        gender="M",
+        contact_number="+1234567890",
+        owner=mock_user
+    )
+    doctor = Doctor.objects.create(
+        name="Dr. Cascade",
+        specialization="Cardiology",
+        contact_number="+0987654321",
+        email="cascade@example.com"
+    )
+    mapping = PatientDoctorMapping.objects.create(patient=patient, doctor=doctor)
+    assert PatientDoctorMapping.objects.filter(id=mapping.id).exists()
+    
+    doctor.delete()
+    
+    assert not PatientDoctorMapping.objects.filter(id=mapping.id).exists()
+
+@pytest.mark.django_db
+def test_mapping_cascade_delete_on_patient(mock_user):
+    """Test that deleting a Patient cascades and deletes the Mapping."""
+    patient = Patient.objects.create(
+        name="Cascade Patient 2",
+        date_of_birth=datetime.date(1990, 1, 1),
+        gender="M",
+        contact_number="+1234567890",
+        owner=mock_user
+    )
+    doctor = Doctor.objects.create(
+        name="Dr. Cascade 2",
+        specialization="Cardiology",
+        contact_number="+0987654322",
+        email="cascade2@example.com"
+    )
+    mapping = PatientDoctorMapping.objects.create(patient=patient, doctor=doctor)
+    assert PatientDoctorMapping.objects.filter(id=mapping.id).exists()
+    
+    patient.delete()
+    
+    assert not PatientDoctorMapping.objects.filter(id=mapping.id).exists()

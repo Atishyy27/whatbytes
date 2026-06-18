@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.4-patient-doctor-mapping
+
+### Added
+
+* PatientDoctorMapping model
+* Patient ownership validation
+* Database-level uniqueness constraint
+* Mapping CRUD endpoints
+* Query optimization with select_related
+
+### Concurrency
+
+* TOCTOU race condition protection
+* Database-enforced uniqueness
+
+### Testing
+
+* Mapping workflow tests
+* Concurrency tests
+* Cascade delete tests
+* DB integrity tests
+
 ## v0.3-doctor-management
 
 ### Added
