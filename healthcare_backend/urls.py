@@ -6,4 +6,5 @@ urlpatterns = [
     path('api/auth/', include('users.urls')),
     path('api/', include('patients.urls')),
     path('api/', include('doctors.urls')),
+    path('', include('django_prometheus.urls')),
 ]
