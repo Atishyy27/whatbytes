@@ -1,0 +1,113 @@
+﻿
+         /\      Grafana   /ΓÇ╛ΓÇ╛/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ΓÇ╛ΓÇ╛\ 
+  /          \   |   (  |  (ΓÇ╛)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: load_test_auth.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 45s max duration (incl. graceful stop):
+              * default: 50 looping VUs for 15s (gracefulStop: 30s)
+
+
+running (01.0s), 50/50 VUs, 0 complete and 0 interrupted iterations
+default   [   7% ] 50 VUs  01.0s/15s
+
+running (02.0s), 50/50 VUs, 12 complete and 0 interrupted iterations
+default   [  13% ] 50 VUs  02.0s/15s
+
+running (03.0s), 50/50 VUs, 46 complete and 0 interrupted iterations
+default   [  20% ] 50 VUs  03.0s/15s
+
+running (04.0s), 50/50 VUs, 72 complete and 0 interrupted iterations
+default   [  27% ] 50 VUs  04.0s/15s
+
+running (05.0s), 50/50 VUs, 94 complete and 0 interrupted iterations
+default   [  33% ] 50 VUs  05.0s/15s
+
+running (06.0s), 50/50 VUs, 108 complete and 0 interrupted iterations
+default   [  40% ] 50 VUs  06.0s/15s
+
+running (07.0s), 50/50 VUs, 122 complete and 0 interrupted iterations
+default   [  47% ] 50 VUs  07.0s/15s
+
+running (08.0s), 50/50 VUs, 133 complete and 0 interrupted iterations
+default   [  53% ] 50 VUs  08.0s/15s
+
+running (09.0s), 50/50 VUs, 149 complete and 0 interrupted iterations
+default   [  60% ] 50 VUs  09.0s/15s
+
+running (10.0s), 50/50 VUs, 160 complete and 0 interrupted iterations
+default   [  67% ] 50 VUs  10.0s/15s
+
+running (11.0s), 50/50 VUs, 172 complete and 0 interrupted iterations
+default   [  73% ] 50 VUs  11.0s/15s
+
+running (12.0s), 50/50 VUs, 182 complete and 0 interrupted iterations
+default   [  80% ] 50 VUs  12.0s/15s
+
+running (13.0s), 50/50 VUs, 195 complete and 0 interrupted iterations
+default   [  87% ] 50 VUs  13.0s/15s
+
+running (14.0s), 50/50 VUs, 207 complete and 0 interrupted iterations
+default   [  93% ] 50 VUs  14.0s/15s
+
+running (15.0s), 50/50 VUs, 218 complete and 0 interrupted iterations
+default   [ 100% ] 50 VUs  15.0s/15s
+
+running (16.0s), 38/50 VUs, 230 complete and 0 interrupted iterations
+default Γåô [ 100% ] 50 VUs  15s
+
+running (17.0s), 30/50 VUs, 238 complete and 0 interrupted iterations
+default Γåô [ 100% ] 50 VUs  15s
+
+running (18.0s), 21/50 VUs, 247 complete and 0 interrupted iterations
+default Γåô [ 100% ] 50 VUs  15s
+
+running (19.0s), 12/50 VUs, 256 complete and 0 interrupted iterations
+default Γåô [ 100% ] 50 VUs  15s
+
+running (20.0s), 04/50 VUs, 264 complete and 0 interrupted iterations
+default Γåô [ 100% ] 50 VUs  15s
+
+
+  Γûê THRESHOLDS 
+
+    http_req_failed
+    Γ£ô 'rate<1.00' rate=0.00%
+
+
+  Γûê TOTAL RESULTS 
+
+    checks_total.......: 536     26.259166/s
+    checks_succeeded...: 100.00% 536 out of 536
+    checks_failed......: 0.00%   0 out of 536
+
+    Γ£ô is status 200
+    Γ£ô has access token
+
+    HTTP
+    http_req_duration..............: avg=2.27s min=223.9ms med=1.86s max=4.8s p(90)=4.48s p(95)=4.6s
+      { expected_response:true }...: avg=2.27s min=223.9ms med=1.86s max=4.8s p(90)=4.48s p(95)=4.6s
+    http_req_failed................: 0.00%  0 out of 268
+    http_reqs......................: 268    13.129583/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.28s min=1.22s   med=2.86s max=5.8s p(90)=5.48s p(95)=5.6s
+    iterations.....................: 268    13.129583/s
+    vus............................: 4      min=4        max=50
+    vus_max........................: 50     min=50       max=50
+
+    NETWORK
+    data_received..................: 231 kB 11 kB/s
+    data_sent......................: 50 kB  2.4 kB/s
+
+
+
+
+running (20.4s), 00/50 VUs, 268 complete and 0 interrupted iterations
+default Γ£ô [ 100% ] 50 VUs  15s
