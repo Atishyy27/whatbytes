@@ -1,55 +1,49 @@
-# ==========================================
-# STAGE 1: BUILDER
-# ==========================================
-FROM python:3.12-slim as builder
+# Stage 1: Build Wheels
+FROM python:3.12-slim AS builder
 
-WORKDIR /app
+WORKDIR /usr/src/app
 
-# Set environment variables for Python
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install system dependencies required for building Python packages (like psycopg2)
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc libpq-dev && \
-    rm -rf /var/lib/apt/lists/*
-
-# Copy requirements and build wheels
+# Install Python dependencies into wheels
 COPY requirements.txt .
-RUN pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt
+RUN pip wheel --no-cache-dir --no-deps --wheel-dir /usr/src/app/wheels -r requirements.txt
+RUN pip wheel --no-cache-dir --no-deps --wheel-dir /usr/src/app/wheels gunicorn argon2-cffi django-prometheus psycopg2-binary
 
-
-# ==========================================
-# STAGE 2: RUNNER
-# ==========================================
+# Stage 2: Final Runtime Image
 FROM python:3.12-slim
 
-WORKDIR /app
-
-# Create a non-root system user and group
+# Create a non-root user
 RUN addgroup --system appgroup && adduser --system --group appuser
 
-# Install runtime dependencies (like libpq5 for PostgreSQL client)
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends libpq5 && \
-    rm -rf /var/lib/apt/lists/*
+# Set working directory
+WORKDIR /app
 
-# Copy wheels from builder stage and install them
-COPY --from=builder /app/wheels /wheels
-COPY --from=builder /app/requirements.txt .
+# Install runtime dependencies (only libpq for psycopg2)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy wheels from builder and install
+COPY --from=builder /usr/src/app/wheels /wheels
+COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
-# Copy the actual project code
+# Copy application code
 COPY . .
 
-# Change ownership of the app directory to the non-root user
+# Change ownership of the app directory
 RUN chown -R appuser:appgroup /app
 
-# Switch to the non-root user
+# Switch to non-root user
 USER appuser
 
-# Expose the Gunicorn port
+# Expose port
 EXPOSE 8000
 
-# Run Gunicorn using our optimized conf
-CMD ["gunicorn", "-c", "gunicorn.conf.py", "healthcare_backend.wsgi:application"]
+# Default command
+CMD ["gunicorn", "healthcare_backend.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "8"]

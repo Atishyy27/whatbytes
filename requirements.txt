@@ -1,0 +1,11 @@
+django>=4.2
+djangorestframework
+djangorestframework-simplejwt
+django-filter
+django-environ
+psycopg2-binary
+argon2-cffi
+gunicorn
+whitenoise
+pytest
+pytest-django

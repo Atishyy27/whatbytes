@@ -1,64 +1,52 @@
-version: '3.8'
 
 services:
   db:
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: ${DB_USER:-whatbytes_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-whatbytes_pass}
-      POSTGRES_DB: ${DB_NAME:-whatbytes_db}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_NAME}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-whatbytes_user}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    networks:
-      - backend
-
-  pgbouncer:
-    image: edoburu/pgbouncer:latest
-    environment:
-      DB_USER: ${DB_USER:-whatbytes_user}
-      DB_PASSWORD: ${DB_PASSWORD:-whatbytes_pass}
-      DB_HOST: db
-      DB_NAME: ${DB_NAME:-whatbytes_db}
-      POOL_MODE: transaction
-      MAX_CLIENT_CONN: 1000
-      DEFAULT_POOL_SIZE: 20
-    ports:
-      - "6432:5432"  # Optional: expose pgBouncer externally for direct DB inspection
-    depends_on:
-      db:
-        condition: service_healthy
-    networks:
-      - backend
 
   web:
     build: .
-    command: >
-      sh -c "python manage.py collectstatic --noinput &&
-             gunicorn -c gunicorn.conf.py healthcare_backend.wsgi:application"
     volumes:
-      - static_volume:/app/staticfiles
-    ports:
-      - "8000:8000"
+      - .:/app
+    # We will override this command dynamically during the sweep
+    command: gunicorn healthcare_backend.wsgi:application --bind 0.0.0.0:8000 --workers 16
+    expose:
+      - 8000
     environment:
-      # Connect to pgBouncer instead of Postgres directly!
-      - DATABASE_URL=postgres://${DB_USER:-whatbytes_user}:${DB_PASSWORD:-whatbytes_pass}@pgbouncer:5432/${DB_NAME:-whatbytes_db}
-      - DEBUG=False
-      - SECRET_KEY=${SECRET_KEY:-replace_this_with_a_secure_production_key}
-      - ALLOWED_HOSTS=localhost,127.0.0.1,web
-      # Any other production env vars...
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
     depends_on:
-      - pgbouncer
-    networks:
-      - backend
+      - db
+    env_file:
+      - .env
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+  nginx:
+    image: nginx:1.25-alpine
+    volumes:
+      - ./nginx:/etc/nginx/conf.d
+    ports:
+      - "8080:80"
+    depends_on:
+      - web
 
 volumes:
   postgres_data:
-  static_volume:
-
-networks:
-  backend:
